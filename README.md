@@ -73,11 +73,14 @@ ShortsPipeline/
 │   └── segments/                   # Library of cut background clips (.mp4)
 ├── scripts/                        # Input script files (.txt)
 ├── final/                          # Destination folder for rendered output videos
+├── captioned_videos/               # Destination folder for video auto-captioning outputs
 ├── _work/                          # Temporary working directory for intermediate files
 ├── run_batch.py                    # Main batch orchestrator entry point
+├── caption_video.py                # Video auto-captioning CLI (single file & batch mode)
 ├── requirements.txt                # Python dependencies
 ├── kokoro-v1.0.onnx                # Kokoro ONNX model binary
 └── voices-v1.0.bin                 # Kokoro voice embeddings binary
+```
 ```
 
 ---
