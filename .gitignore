@@ -28,11 +28,19 @@ ENV/
 env.bak/
 venv.bak/
 
-# Project Work & Output Directories
-_work/
-final/
-scripts/
-captioned_videos/
+# Project Work & Output Directories (track empty directories via .gitkeep, ignore contents)
+_work/*
+!_work/.gitkeep
+
+final/*
+!final/.gitkeep
+
+scripts/*
+!scripts/.gitkeep
+
+captioned_videos/*
+!captioned_videos/.gitkeep
+
 
 # Large Model Binaries (downloaded via setup steps)
 *.onnx
