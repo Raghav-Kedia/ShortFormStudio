@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+.venv/
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Project Work & Output Directories
+_work/
+final/
+scripts/
+
+# Large Model Binaries (downloaded via setup steps)
+*.onnx
+voices-v1.0.bin
+
+# Large Media & Source Video Files
+clips/fullClip.mp4
+clips/segments/*.mp4
+*.mp4
+*.wav
+*.ass
+
+# IDE & System Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
