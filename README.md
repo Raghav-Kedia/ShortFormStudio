@@ -142,6 +142,20 @@ python run_batch.py --scripts-dir scripts --out-dir final
 
 Rendered videos will be saved to `final/script_01.mp4`.
 
+### 3. Auto-Captioning Existing Videos (Single File & Batch)
+To take any existing video (vertical 9:16, horizontal 16:9, square, etc.) and generate a captioned version with word-level animated subtitles:
+
+```bash
+# Single video file (default bottom captions)
+python caption_video.py my_video.mp4 --out-dir captioned_videos
+
+# Single video file with custom position (top, middle, or bottom)
+python caption_video.py my_video.mp4 --out captioned_videos/output.mp4 --position middle
+
+# Batch folder of videos with top captions
+python caption_video.py path/to/video_folder --out-dir captioned_videos --position top
+```
+
 ---
 
 ## 🧩 Running Individual Pipeline Modules

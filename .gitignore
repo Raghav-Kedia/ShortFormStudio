@@ -32,6 +32,7 @@ venv.bak/
 _work/
 final/
 scripts/
+captioned_videos/
 
 # Large Model Binaries (downloaded via setup steps)
 *.onnx

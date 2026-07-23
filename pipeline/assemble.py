@@ -8,9 +8,41 @@ Falls back to the CPU encoder (libx264) automatically if NVENC isn't
 available, so the pipeline still works on a machine without an NVIDIA GPU.
 """
 import argparse
+import json
 import subprocess
 from functools import lru_cache
 from pathlib import Path
+
+
+def get_video_info(video_path: Path) -> dict:
+    """Extract width, height, duration, and audio presence via ffprobe."""
+    cmd = [
+        "ffprobe", "-v", "quiet", "-print_format", "json",
+        "-show_streams", "-show_format", str(video_path)
+    ]
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        data = json.loads(res.stdout)
+    except (subprocess.CalledProcessError, json.JSONDecodeError, FileNotFoundError):
+        return {"width": 1080, "height": 1920, "has_audio": True}
+
+    width = 1080
+    height = 1920
+    has_audio = False
+
+    for stream in data.get("streams", []):
+        if stream.get("codec_type") == "video":
+            width = int(stream.get("width", width))
+            height = int(stream.get("height", height))
+        elif stream.get("codec_type") == "audio":
+            has_audio = True
+
+    return {
+        "width": width,
+        "height": height,
+        "has_audio": has_audio,
+    }
+
 
 
 @lru_cache(maxsize=1)
@@ -84,6 +116,74 @@ def assemble(
             str(out_path),
         ]
         subprocess.run(cpu_cmd, check=True)
+    return out_path
+
+
+def caption_video(
+    input_path: Path,
+    ass_path: Path,
+    out_path: Path,
+) -> Path:
+    """Burn ASS captions onto an existing video without altering original dimensions/aspect ratio."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    use_nvenc = _nvenc_available()
+    encoder = ["-c:v", "h264_nvenc", "-preset", "p1", "-rc", "vbr", "-cq", "23"] \
+        if use_nvenc else \
+        ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23"]
+
+    ass_escaped = str(ass_path.resolve()).replace("\\", "/").replace(":", r"\:")
+    vf = f"subtitles='{ass_escaped}'"
+
+    cmd = [
+        "ffmpeg", "-y",
+        "-threads", "0",
+        "-i", str(input_path),
+        "-vf", vf,
+        "-c:a", "copy",
+        *encoder,
+        str(out_path),
+    ]
+
+    try:
+        subprocess.run(cmd, check=True)
+    except subprocess.CalledProcessError:
+        if not use_nvenc:
+            # Fall back to re-encoding audio if audio stream copy fails
+            fallback_cmd = [
+                "ffmpeg", "-y",
+                "-threads", "0",
+                "-i", str(input_path),
+                "-vf", vf,
+                "-c:a", "aac", "-b:a", "192k",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                str(out_path),
+            ]
+            subprocess.run(fallback_cmd, check=True)
+            return out_path
+
+        print("NVENC failed at runtime -- retrying with CPU encoding (libx264)...")
+        cpu_cmd = [
+            "ffmpeg", "-y",
+            "-threads", "0",
+            "-i", str(input_path),
+            "-vf", vf,
+            "-c:a", "copy",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+            str(out_path),
+        ]
+        try:
+            subprocess.run(cpu_cmd, check=True)
+        except subprocess.CalledProcessError:
+            fallback_cmd = [
+                "ffmpeg", "-y",
+                "-threads", "0",
+                "-i", str(input_path),
+                "-vf", vf,
+                "-c:a", "aac", "-b:a", "192k",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                str(out_path),
+            ]
+            subprocess.run(fallback_cmd, check=True)
     return out_path
 
 

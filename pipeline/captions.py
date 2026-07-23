@@ -32,6 +32,10 @@ def audio_to_ass(
     highlight_color_ass: str = "&H0000D7FF&",  # Yellow in ASS BGR format (&H00BBGGRR&)
     vertical_scale: int = 110,
     anim_ms: int = 60,
+    play_res_x: int = 1080,
+    play_res_y: int = 1920,
+    position: str = "bottom",
+    margin_v: int | None = None,
 ) -> Path:
     model = _get_model(device)
     segments, _ = model.transcribe(str(audio_path), word_timestamps=True)
@@ -87,15 +91,32 @@ def audio_to_ass(
             chunks.append(current_chunk)
             current_chunk = []
 
+    pos_lower = position.lower()
+    if pos_lower in ("top", "8"):
+        alignment = 8
+        if margin_v is None:
+            margin_v = int(play_res_y * 0.15)
+    elif pos_lower in ("middle", "center", "5"):
+        alignment = 5
+        if margin_v is None:
+            margin_v = 0
+    else:  # bottom, 2
+        alignment = 2
+        if margin_v is None:
+            if play_res_y == 1920:
+                margin_v = 840
+            else:
+                margin_v = int(play_res_y * 0.25)
+
     header = f"""[Script Info]
 ScriptType: v4.00+
-PlayResX: 1080
-PlayResY: 1920
+PlayResX: {play_res_x}
+PlayResY: {play_res_y}
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{font_name},{font_size},&H00FFFFFF&,&H0000D7FF&,&H00000000&,&H80000000&,1,0,0,0,100,100,0,0,1,5,2,2,40,40,840,1
+Style: Default,{font_name},{font_size},&H00FFFFFF&,&H0000D7FF&,&H00000000&,&H80000000&,1,0,0,0,100,100,0,0,1,5,2,{alignment},40,40,{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
