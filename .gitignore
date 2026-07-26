@@ -20,13 +20,15 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual Environment
+# Virtual Environment & Secrets
 .venv/
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+.env
+.env.*
 
 # Project Work & Output Directories (track empty directories via .gitkeep, ignore contents)
 _work/*
@@ -40,6 +42,9 @@ scripts/*
 
 captioned_videos/*
 !captioned_videos/.gitkeep
+
+clipped_videos/*
+!clipped_videos/.gitkeep
 
 
 # Large Model Binaries (downloaded via setup steps)
@@ -58,3 +63,4 @@ clips/segments/*.mp4
 .idea/
 .DS_Store
 Thumbs.db
+

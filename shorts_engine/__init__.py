@@ -9,12 +9,15 @@ from shorts_engine.models import (
     VideoResolution,
     RenderJobConfig,
     CaptionVideoJobConfig,
+    ClipCandidate,
+    ClipJobConfig,
     JobProgressEvent,
 )
 from shorts_engine.services.voice_service import VoiceService
 from shorts_engine.services.caption_service import CaptionService
 from shorts_engine.services.footage_service import FootageService
 from shorts_engine.services.assembly_service import AssemblyService
+from shorts_engine.services.clip_service import ClipService
 from shorts_engine.pipeline import ShortsPipelineEngine
 
 __all__ = [
@@ -25,10 +28,14 @@ __all__ = [
     "VideoResolution",
     "RenderJobConfig",
     "CaptionVideoJobConfig",
+    "ClipCandidate",
+    "ClipJobConfig",
     "JobProgressEvent",
     "VoiceService",
     "CaptionService",
     "FootageService",
     "AssemblyService",
+    "ClipService",
     "ShortsPipelineEngine",
 ]
+

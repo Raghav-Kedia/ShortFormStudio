@@ -13,6 +13,9 @@ class JobStage(str, Enum):
     SYNTHESIZING_VOICE = "synthesizing_voice"
     SELECTING_FOOTAGE = "selecting_footage"
     TRANSCRIBING_CAPTIONS = "transcribing_captions"
+    ANALYZING_TRANSCRIPT = "analyzing_transcript"
+    EXTRACTING_CLIPS = "extracting_clips"
+    REFRAMING_VIDEO = "reframing_video"
     ASSEMBLING_VIDEO = "assembling_video"
     COMPLETED = "completed"
     FAILED = "failed"
@@ -63,9 +66,35 @@ class CaptionVideoJobConfig(BaseModel):
     caption_style: CaptionStyleConfig = Field(default_factory=CaptionStyleConfig)
 
 
+class ClipCandidate(BaseModel):
+    start: float = Field(..., description="Start timestamp in seconds")
+    end: float = Field(..., description="End timestamp in seconds")
+    score: int = Field(..., ge=1, le=10, description="Virality/quality score from 1 to 10")
+    title: str = Field(..., description="Short descriptive title for filename")
+    reason: str = Field(..., description="Explanation of why this clip was selected")
+
+
+class ClipJobConfig(BaseModel):
+    job_id: str
+    video_path: Path
+    output_dir: Path
+    work_dir: Optional[Path] = None
+    min_duration: float = Field(default=30.0, ge=5.0, le=300.0)
+    max_duration: float = Field(default=60.0, ge=10.0, le=300.0)
+    score_threshold: int = Field(default=6, ge=1, le=10)
+    top_n: Optional[int] = Field(default=None, description="Optional cap on number of clips returned")
+    reframe_strategy: Literal["fit_blur", "fit", "face", "center"] = "fit_blur"
+
+    resolution: VideoResolution = Field(default_factory=VideoResolution)
+    caption_style: CaptionStyleConfig = Field(default_factory=CaptionStyleConfig)
+    device: str = "cpu"
+    gemini_model: str = "gemini-3.6-flash"
+
+
 class JobProgressEvent(BaseModel):
     job_id: str
     stage: JobStage
     progress: float = Field(ge=0.0, le=100.0, description="Percentage completed (0-100)")
     message: str
     error: Optional[str] = None
+

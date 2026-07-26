@@ -163,6 +163,36 @@ python caption_video.py my_video.mp4 --out captioned_videos/output.mp4 --positio
 python caption_video.py path/to/video_folder --out-dir captioned_videos --position top
 ```
 
+### 4. Auto Content Clipping from Long-Form Videos (LLM Scored + Smart Reframe)
+Extract high-scoring standalone shorts from a long-form landscape video (podcast, interview, presentation). Requires `GEMINI_API_KEY` set in your `.env` file or environment.
+
+```bash
+# Auto-clip single long video (extracts all clips with virality score >= 6)
+python clip_video.py podcast.mp4 --out-dir clipped_videos
+
+# Auto-clip with custom duration range (30-60s) and score threshold
+python clip_video.py long_video.mp4 --min-duration 30 --max-duration 60 --score-threshold 7
+
+# Limit to top 3 clips max and force center reframe instead of face detection
+python clip_video.py long_video.mp4 --top-n 3 --reframe center
+```
+
+# Auto-clip with face-detection tracking crop
+python clip_video.py long_video.mp4 --reframe face --score-threshold 7
+
+# Auto-clip with black letterbox bars or static center crop
+python clip_video.py long_video.mp4 --reframe fit
+python clip_video.py long_video.mp4 --reframe center
+```
+
+**Reframe Layout Options (`--reframe`):**
+* `fit_blur` *(default)*: Scales 16:9 video to fit width with a heavily blurred background filling 9:16.
+* `fit`: Scales 16:9 video to fit width with solid black letterbox bars top and bottom.
+* `face`: Crops 9:16 portrait slice centered dynamically on the speaker's face (using OpenCV).
+* `center`: Static 9:16 center crop.
+
+
+
 ---
 
 ## 🧩 Running Individual Engine Services

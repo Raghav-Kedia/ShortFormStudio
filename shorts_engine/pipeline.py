@@ -5,12 +5,13 @@ with real-time progress callback events.
 """
 import uuid
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable, Optional, List
 
 from shorts_engine.config import settings
 from shorts_engine.models import (
     RenderJobConfig,
     CaptionVideoJobConfig,
+    ClipJobConfig,
     JobStage,
     JobProgressEvent,
 )
@@ -18,6 +19,7 @@ from shorts_engine.services.voice_service import VoiceService
 from shorts_engine.services.caption_service import CaptionService
 from shorts_engine.services.footage_service import FootageService
 from shorts_engine.services.assembly_service import AssemblyService
+from shorts_engine.services.clip_service import ClipService
 
 ProgressListener = Callable[[JobProgressEvent], None]
 
@@ -29,11 +31,16 @@ class ShortsPipelineEngine:
         caption_service: Optional[CaptionService] = None,
         footage_service: Optional[FootageService] = None,
         assembly_service: Optional[AssemblyService] = None,
+        clip_service: Optional[ClipService] = None,
     ):
         self.voice_service = voice_service or VoiceService()
         self.caption_service = caption_service or CaptionService()
         self.footage_service = footage_service or FootageService()
         self.assembly_service = assembly_service or AssemblyService()
+        self.clip_service = clip_service or ClipService(
+            caption_service=self.caption_service,
+            assembly_service=self.assembly_service,
+        )
 
     def pre_warm(self) -> None:
         """Pre-load Kokoro TTS and Whisper caption models into memory."""
@@ -41,7 +48,6 @@ class ShortsPipelineEngine:
         self.caption_service.pre_warm()
 
     def process_render_job(
-
         self,
         config: RenderJobConfig,
         on_progress: Optional[ProgressListener] = None,
@@ -159,3 +165,12 @@ class ShortsPipelineEngine:
         except Exception as e:
             _notify(JobStage.FAILED, 0.0, f"Auto-captioning failed: {e}", error=str(e))
             raise e
+
+    def process_clip_job(
+        self,
+        config: ClipJobConfig,
+        on_progress: Optional[ProgressListener] = None,
+    ) -> List[Path]:
+        """Run auto video clipping pipeline on a long-form video file."""
+        return self.clip_service.extract_clips(config, on_progress=on_progress)
+
