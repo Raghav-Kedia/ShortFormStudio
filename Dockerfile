@@ -19,7 +19,7 @@ FROM python:3.10-slim AS runtime
 ENV PYTHONUNBUFFERED=1 \
     DEBIAN_FRONTEND=noninteractive
 
-# Install system dependencies (FFmpeg, libsndfile, curl)
+# Install system dependencies (FFmpeg, libsndfile, curl, ca-certificates)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     libsndfile1 \
@@ -29,7 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Install Python dependencies
+# Install Python dependencies (including yt-dlp, faster-whisper, kokoro-onnx, fastapi)
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

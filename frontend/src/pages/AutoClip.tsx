@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Scissors, Upload, CheckCircle2, Sliders } from 'lucide-react';
-import { uploadFile, createClipJob } from '../api';
+import { Scissors, Upload, CheckCircle2, Sliders, Youtube, Link as LinkIcon, AlertCircle, Clock, User } from 'lucide-react';
+import { uploadFile, createClipJob, fetchYouTubeInfo, YouTubeInfoResponse } from '../api';
 import { Header } from '../components/Header';
 
 interface AutoClipProps {
@@ -8,10 +8,20 @@ interface AutoClipProps {
 }
 
 export const AutoClip: React.FC<AutoClipProps> = ({ onJobSubmitted }) => {
+  const [inputSource, setInputSource] = useState<'file' | 'youtube'>('file');
+
+  // File Upload State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadedFilename, setUploadedFilename] = useState('');
   const [uploading, setUploading] = useState(false);
 
+  // YouTube Link State
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [ytInfo, setYtInfo] = useState<YouTubeInfoResponse | null>(null);
+  const [fetchingYt, setFetchingYt] = useState(false);
+  const [ytError, setYtError] = useState('');
+
+  // Clip Settings
   const [minDuration, setMinDuration] = useState(30);
   const [maxDuration, setMaxDuration] = useState(60);
   const [scoreThreshold, setScoreThreshold] = useState(6);
@@ -35,25 +45,65 @@ export const AutoClip: React.FC<AutoClipProps> = ({ onJobSubmitted }) => {
     }
   };
 
+  const handleFetchYtInfo = async (urlToFetch: string) => {
+    const trimmed = urlToFetch.trim();
+    if (!trimmed) {
+      setYtInfo(null);
+      setYtError('');
+      return;
+    }
+    setFetchingYt(true);
+    setYtError('');
+    try {
+      const info = await fetchYouTubeInfo(trimmed);
+      setYtInfo(info);
+    } catch (err: any) {
+      setYtInfo(null);
+      setYtError(err.message || 'Failed to fetch YouTube info');
+    } finally {
+      setFetchingYt(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!uploadedFilename) {
+    if (inputSource === 'file' && !uploadedFilename) {
       alert('Please upload a video file first.');
       return;
+    }
+    if (inputSource === 'youtube') {
+      if (!youtubeUrl.trim()) {
+        alert('Please enter a YouTube video URL first.');
+        return;
+      }
+      if (ytError) {
+        alert(ytError);
+        return;
+      }
     }
 
     setSubmitting(true);
     try {
-      await createClipJob({
-        video_filename: uploadedFilename,
-        min_duration: minDuration,
-        max_duration: maxDuration,
-        score_threshold: scoreThreshold,
-        reframe_strategy: reframeStrategy,
-      });
+      const jobData = inputSource === 'file'
+        ? {
+            video_filename: uploadedFilename,
+            min_duration: minDuration,
+            max_duration: maxDuration,
+            score_threshold: scoreThreshold,
+            reframe_strategy: reframeStrategy,
+          }
+        : {
+            youtube_url: youtubeUrl.trim(),
+            min_duration: minDuration,
+            max_duration: maxDuration,
+            score_threshold: scoreThreshold,
+            reframe_strategy: reframeStrategy,
+          };
+
+      await createClipJob(jobData);
       onJobSubmitted();
-    } catch (err) {
-      alert('Failed to submit auto-clip job');
+    } catch (err: any) {
+      alert(err.message || 'Failed to submit auto-clip job');
     } finally {
       setSubmitting(false);
     }
@@ -63,53 +113,189 @@ export const AutoClip: React.FC<AutoClipProps> = ({ onJobSubmitted }) => {
     <div>
       <Header
         title="AI Auto Clip & Reframe"
-        subtitle="Extract viral standalone 9:16 shorts from long podcasts/interviews using Gemini AI scoring"
+        subtitle="Extract viral standalone 9:16 shorts from long podcasts/interviews (Local video or YouTube link)"
       />
 
       <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: '28px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* File Drop Area */}
-          <div className="glass-panel" style={{ padding: '36px', textAlign: 'center', position: 'relative' }}>
-            <input
-              type="file"
-              accept="video/*"
-              onChange={handleFileChange}
+          
+          {/* Source Selection Tabs */}
+          <div className="glass-panel" style={{ padding: '8px', display: 'flex', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={() => setInputSource('file')}
               style={{
-                position: 'absolute',
-                inset: 0,
-                opacity: 0,
+                flex: 1,
+                padding: '12px',
+                borderRadius: '10px',
+                border: 'none',
+                background: inputSource === 'file' ? 'var(--accent-pink)' : 'transparent',
+                color: '#FFF',
+                fontWeight: 600,
                 cursor: 'pointer',
-                width: '100%',
-                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                transition: 'all 0.2s ease',
               }}
-            />
-            <div style={{
-              width: '64px',
-              height: '64px',
-              borderRadius: '16px',
-              background: 'rgba(236, 72, 153, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 16px auto',
-            }}>
-              {uploadedFilename ? <CheckCircle2 size={32} color="var(--accent-emerald)" /> : <Upload size={32} color="var(--accent-pink)" />}
-            </div>
-
-            {selectedFile ? (
-              <div>
-                <h3 style={{ fontSize: '1.1rem', color: '#FFF' }}>{selectedFile.name}</h3>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                  {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB — {uploading ? 'Uploading...' : 'Upload Complete!'}
-                </p>
-              </div>
-            ) : (
-              <div>
-                <h3 style={{ fontSize: '1.1rem', color: '#FFF', marginBottom: '4px' }}>Drop Long Video (Podcast/Interview) Here</h3>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Supports MP4, MOV, MKV files</p>
-              </div>
-            )}
+            >
+              <Upload size={18} />
+              <span>Local Video Upload</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setInputSource('youtube')}
+              style={{
+                flex: 1,
+                padding: '12px',
+                borderRadius: '10px',
+                border: 'none',
+                background: inputSource === 'youtube' ? '#FF0000' : 'transparent',
+                color: '#FFF',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <Youtube size={20} />
+              <span>YouTube Video Link</span>
+            </button>
           </div>
+
+          {/* Input Panel: Local File Upload */}
+          {inputSource === 'file' && (
+            <div className="glass-panel" style={{ padding: '36px', textAlign: 'center', position: 'relative' }}>
+              <input
+                type="file"
+                accept="video/*"
+                onChange={handleFileChange}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  opacity: 0,
+                  cursor: 'pointer',
+                  width: '100%',
+                  height: '100%',
+                }}
+              />
+              <div style={{
+                width: '64px',
+                height: '64px',
+                borderRadius: '16px',
+                background: 'rgba(236, 72, 153, 0.15)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 16px auto',
+              }}>
+                {uploadedFilename ? <CheckCircle2 size={32} color="var(--accent-emerald)" /> : <Upload size={32} color="var(--accent-pink)" />}
+              </div>
+
+              {selectedFile ? (
+                <div>
+                  <h3 style={{ fontSize: '1.1rem', color: '#FFF' }}>{selectedFile.name}</h3>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                    {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB — {uploading ? 'Uploading...' : 'Upload Complete!'}
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <h3 style={{ fontSize: '1.1rem', color: '#FFF', marginBottom: '4px' }}>Drop Long Video (Podcast/Interview) Here</h3>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Supports MP4, MOV, MKV files</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Input Panel: YouTube Video Link */}
+          {inputSource === 'youtube' && (
+            <div className="glass-panel" style={{ padding: '28px' }}>
+              <label className="label" style={{ marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <LinkIcon size={16} color="#FF0000" />
+                <span>Paste YouTube Video or Podcast Link</span>
+              </label>
+              <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                  value={youtubeUrl}
+                  onChange={(e) => {
+                    setYoutubeUrl(e.target.value);
+                    setYtError('');
+                  }}
+                  onBlur={(e) => handleFetchYtInfo(e.target.value)}
+                  style={{ flex: 1 }}
+                />
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => handleFetchYtInfo(youtubeUrl)}
+                  disabled={fetchingYt || !youtubeUrl.trim()}
+                >
+                  {fetchingYt ? 'Fetching...' : 'Load Info'}
+                </button>
+              </div>
+
+              {/* YouTube Error Alert */}
+              {ytError && (
+                <div style={{
+                  padding: '12px 16px',
+                  borderRadius: '10px',
+                  background: 'rgba(239, 68, 68, 0.15)',
+                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                  color: '#F87171',
+                  fontSize: '0.85rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}>
+                  <AlertCircle size={18} />
+                  <span>{ytError}</span>
+                </div>
+              )}
+
+              {/* YouTube Preview Card */}
+              {ytInfo && (
+                <div style={{
+                  display: 'flex',
+                  gap: '16px',
+                  padding: '16px',
+                  background: 'rgba(255, 255, 255, 0.03)',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border-color)',
+                  alignItems: 'center',
+                }}>
+                  <img
+                    src={ytInfo.thumbnail}
+                    alt={ytInfo.title}
+                    style={{ width: '120px', height: '68px', objectFit: 'cover', borderRadius: '8px' }}
+                  />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <h4 style={{ color: '#FFF', fontSize: '0.95rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: '4px' }}>
+                      {ytInfo.title}
+                    </h4>
+                    <div style={{ display: 'flex', gap: '16px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <User size={12} />
+                        {ytInfo.channel}
+                      </span>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <Clock size={12} />
+                        {ytInfo.duration_formatted}
+                      </span>
+                    </div>
+                  </div>
+                  <CheckCircle2 size={24} color="var(--accent-emerald)" />
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Reframe Layout Preview */}
           <div className="glass-panel" style={{ padding: '24px' }}>
@@ -195,7 +381,13 @@ export const AutoClip: React.FC<AutoClipProps> = ({ onJobSubmitted }) => {
           <button
             type="submit"
             className="btn-primary"
-            disabled={submitting || uploading || !uploadedFilename}
+            disabled={
+              submitting ||
+              uploading ||
+              fetchingYt ||
+              (inputSource === 'file' && !uploadedFilename) ||
+              (inputSource === 'youtube' && (!youtubeUrl.trim() || !!ytError))
+            }
             style={{ width: '100%', padding: '16px', fontSize: '1rem', justifyContent: 'center' }}
           >
             <Scissors size={20} />

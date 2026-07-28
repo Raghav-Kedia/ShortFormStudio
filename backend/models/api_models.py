@@ -23,7 +23,8 @@ class CreateCaptionJobRequest(BaseModel):
 
 
 class CreateClipJobRequest(BaseModel):
-    video_filename: str = Field(..., description="Uploaded long-form video filename in uploads directory")
+    video_filename: Optional[str] = Field(default=None, description="Uploaded long-form video filename in uploads directory")
+    youtube_url: Optional[str] = Field(default=None, description="Direct YouTube video URL to clip")
     min_duration: float = Field(default=30.0, ge=5.0, le=300.0)
     max_duration: float = Field(default=60.0, ge=10.0, le=300.0)
     score_threshold: int = Field(default=6, ge=1, le=10)

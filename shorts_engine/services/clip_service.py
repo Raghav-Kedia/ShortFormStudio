@@ -22,6 +22,7 @@ from shorts_engine.models import (
 )
 from shorts_engine.services.caption_service import CaptionService
 from shorts_engine.services.assembly_service import AssemblyService
+from shorts_engine.services.youtube_service import YouTubeService
 
 
 class GeminiScoredClip(BaseModel):
@@ -377,11 +378,27 @@ Return your evaluations strictly matching the JSON schema provided.
                 )
                 on_progress(event)
 
+        is_downloaded_yt = False
         try:
+            # 0. Download YouTube video if requested
+            if config.youtube_url:
+                _notify(JobStage.DOWNLOADING_YOUTUBE, 5.0, f"Downloading YouTube video: {config.youtube_url}")
+                yt_service = YouTubeService()
+
+                def _yt_cb(pct: float, msg: str):
+                    _notify(JobStage.DOWNLOADING_YOUTUBE, 5.0 + (pct * 0.15), msg)
+
+                config.video_path = yt_service.download_video(
+                    url=config.youtube_url,
+                    output_dir=settings.uploads_dir,
+                    progress_cb=_yt_cb,
+                )
+                is_downloaded_yt = True
+
             # 1. Probe source video
-            _notify(JobStage.PENDING, 5.0, f"Probing source video: {config.video_path.name}")
-            if not config.video_path.exists():
+            if not config.video_path or not config.video_path.exists():
                 raise FileNotFoundError(f"Input video file not found: {config.video_path}")
+            _notify(JobStage.PENDING, 20.0, f"Probing source video: {config.video_path.name}")
 
             # 2. Transcribe source video
             _notify(JobStage.TRANSCRIBING_CAPTIONS, 15.0, "Transcribing full video audio stream...")

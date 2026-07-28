@@ -122,14 +122,16 @@ class JobQueueManager:
     def submit_clip_job(self, config: ClipJobConfig) -> str:
         self.initialize_engine()
         job_id = config.job_id
+        source_name = str(config.video_path.name) if config.video_path else (config.youtube_url or "YouTube Video")
         job_store.create_job(
             job_id=job_id,
             job_type="clip",
             status=JobStage.PENDING,
             message="Auto-clip extraction job submitted",
             metadata={
-                "video_path": str(config.video_path.name),
+                "video_path": source_name,
                 "reframe_strategy": config.reframe_strategy,
+                "youtube_url": config.youtube_url,
             },
         )
 

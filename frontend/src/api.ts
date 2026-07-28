@@ -105,8 +105,28 @@ export async function createCaptionJob(data: {
   return res.json();
 }
 
+export interface YouTubeInfoResponse {
+  id: string;
+  title: string;
+  duration: number;
+  duration_formatted: string;
+  thumbnail: string;
+  channel: string;
+  url: string;
+}
+
+export async function fetchYouTubeInfo(url: string): Promise<YouTubeInfoResponse> {
+  const res = await fetch(`${API_BASE}/youtube/info?url=${encodeURIComponent(url)}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Failed to fetch YouTube info' }));
+    throw new Error(err.detail || 'Invalid YouTube URL');
+  }
+  return res.json();
+}
+
 export async function createClipJob(data: {
-  video_filename: string;
+  video_filename?: string;
+  youtube_url?: string;
   min_duration?: number;
   max_duration?: number;
   score_threshold?: number;
@@ -183,18 +203,22 @@ export interface TranscribeResponse {
 }
 
 export async function transcribeMedia(
-  filename: string,
+  params: { filename?: string; youtube_url?: string },
   language: string = 'auto',
   task: 'transcribe' | 'translate' = 'transcribe'
 ): Promise<TranscribeResponse> {
   const res = await fetch(`${API_BASE}/transcribe`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ filename, language, task }),
+    body: JSON.stringify({ ...params, language, task }),
   });
-  if (!res.ok) throw new Error('Failed to transcribe media');
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Failed to transcribe media' }));
+    throw new Error(err.detail || 'Failed to transcribe media');
+  }
   return res.json();
 }
+
 
 export async function splitVideoToSegments(
   videoFilename: string,

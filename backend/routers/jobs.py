@@ -116,9 +116,14 @@ async def create_caption_job(req: CreateCaptionJobRequest):
 
 @router.post("/clip", response_model=JobResponse)
 async def create_clip_job(req: CreateClipJobRequest):
-    input_path = settings.uploads_dir / req.video_filename
-    if not input_path.exists():
-        raise HTTPException(status_code=404, detail=f"Uploaded file '{req.video_filename}' not found")
+    if not req.video_filename and not req.youtube_url:
+        raise HTTPException(status_code=400, detail="Either 'video_filename' or 'youtube_url' must be provided")
+
+    input_path = None
+    if req.video_filename:
+        input_path = settings.uploads_dir / req.video_filename
+        if not input_path.exists():
+            raise HTTPException(status_code=404, detail=f"Uploaded file '{req.video_filename}' not found")
 
     job_id = f"clip_{uuid.uuid4().hex[:8]}"
     out_dir = settings.default_clipped_dir / job_id
@@ -126,6 +131,7 @@ async def create_clip_job(req: CreateClipJobRequest):
     config = ClipJobConfig(
         job_id=job_id,
         video_path=input_path,
+        youtube_url=req.youtube_url,
         output_dir=out_dir,
         min_duration=req.min_duration,
         max_duration=req.max_duration,

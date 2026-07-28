@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 class JobStage(str, Enum):
     PENDING = "pending"
+    DOWNLOADING_YOUTUBE = "downloading_youtube"
     SYNTHESIZING_VOICE = "synthesizing_voice"
     SELECTING_FOOTAGE = "selecting_footage"
     TRANSCRIBING_CAPTIONS = "transcribing_captions"
@@ -76,7 +77,8 @@ class ClipCandidate(BaseModel):
 
 class ClipJobConfig(BaseModel):
     job_id: str
-    video_path: Path
+    video_path: Optional[Path] = None
+    youtube_url: Optional[str] = None
     output_dir: Path
     work_dir: Optional[Path] = None
     min_duration: float = Field(default=30.0, ge=5.0, le=300.0)

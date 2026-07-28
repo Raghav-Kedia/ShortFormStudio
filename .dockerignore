@@ -2,15 +2,18 @@
 .git/
 .gitignore
 .agents/
+.dockerignore
 
 # Virtual Environments & Build Caches
 .venv/
+env/
+venv/
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
 
-# Node / React Frontend Build Artifacts
+# Node / React Frontend Build Artifacts & Caches
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
@@ -27,8 +30,9 @@ captioned_videos/*
 clipped_videos/*
 !clipped_videos/.gitkeep
 
-# Local DB & Model Downloads (downloaded in Dockerfile or mounted as volumes)
+# Local DB & Model Downloads
 jobs.db
+jobs.db-journal
 kokoro-v1.0.onnx
 voices-v1.0.bin
 

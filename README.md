@@ -2,56 +2,57 @@
 
 An automated, local-first **YouTube Shorts / TikTok / Reels video generation studio** written in Python and React.
 
-`ShortsPipeline` turns plain text scripts into complete, professionally captioned, vertical (9:16) videos using state-of-the-art open-source AI models and FFmpeg hardware acceleration. It features a modern FastAPI backend with real-time WebSockets, SQLite job persistence, a dark glassmorphic React/Vite web studio dashboard, and CLI batch utilities.
+`ShortsPipeline` turns plain text scripts or long-form videos (local files or **direct YouTube links**) into complete, professionally captioned, vertical (9:16) videos and full transcriptions using state-of-the-art open-source AI models (`Kokoro-82M`, `faster-whisper`, `Gemini AI`, `yt-dlp`) and FFmpeg hardware acceleration. It features a modern FastAPI backend with real-time WebSockets, SQLite job persistence, a dark glassmorphic React/Vite web studio dashboard, and CLI batch utilities.
 
 ---
 
 ## 🌟 Key Features
 
+* 🔗 **Direct YouTube Link Integration**: Paste any YouTube video or podcast URL (up to 2 hours) directly into the **Transcribe** or **AutoClip** studio without needing manual file downloads. Includes instant metadata previews (thumbnail, title, duration, channel) and automatic temporary file cleanup.
 * 🌐 **Production Web Studio & Dashboard**: Built with FastAPI, WebSockets, SQLite, and a dark glassmorphic React + Vite frontend dashboard.
 * 🎙️ **Local TTS Voiceover Generation**: Uses `Kokoro-82M` (via `kokoro-onnx`) running on CPU for high-quality speech synthesis without consuming GPU memory.
 * 📝 **Automated Word-Level Captions**: Utilizes `faster-whisper` (`small` int8 model with `beam_size=1` and `vad_filter=True`) to generate animated, styled `.ass` subtitles with word-by-word active highlighting and vertical bounce animation.
-* 🗣️ **AI Media Transcription & Translation Studio**: Transcribe video or audio files across 99+ languages into raw text, SRT, VTT, and timestamped JSON, with auto-translation to English (`task="translate"`).
+* 🗣️ **AI Media Transcription & Translation Studio**: Transcribe video or audio files/YouTube links across 99+ languages into raw text, SRT, VTT, and timestamped JSON, with auto-translation to English (`task="translate"`).
+* ✂️ **AI Content Auto-Clipping & 9:16 Smart Reframing**: Automatically segment long podcasts/interviews using Gemini LLM virality scoring (1-10) and reframe horizontally to 9:16 vertical shorts using OpenCV (face-tracking, fit+blur, letterbox, or center crop).
 * ⚡ **High Performance & Model Pre-Warming**: Built-in singleton model caching and pre-warming (`VoiceService`, `CaptionService`), delivering up to **61% faster TTS** and **10x faster caption generation**.
 * 🎬 **Dual-Mode B-Roll Studio**: Bulk upload pre-cut background segments or slice long gameplay/satisfying videos into 60s segments on-demand (`SplitService`).
 * 📦 **One-Click Bulk ZIP Downloads**: Automatically package and download extracted viral short clips in a single `.zip` archive.
 * ⚙️ **GPU Hardware-Accelerated Assembly**: Assembles video, voiceover, and burned-in captions using NVIDIA NVENC (`h264_nvenc`), with automatic fallback to CPU (`libx264`).
-* 🧠 **Built-in AI Scriptwriting Skill**: Includes an AI agent skill (`.agents/skills/script_writing/SKILL.md`) structured around viral retention psychology, 3-second hooks, body beat pacing, and CTAs.
 
 ---
 
 ## 🏗️ System Architecture & Workflow
 
 ```
-               ┌────────────────────────┐
-               │    Plain Text Script   │
-               │   (Web UI or scripts/) │
-               └───────────┬────────────┘
-                           │
-             ┌─────────────┴─────────────┐
-             ▼                           ▼
-  ┌────────────────────┐      ┌────────────────────┐
-  │    VoiceService    │      │   FootageService   │
-  │ (Kokoro TTS, CPU)  │      │(Clip Library Pick) │
-  └──────────┬─────────┘      └──────────┬─────────┘
-             │                           │
-             ▼                           │
-  ┌────────────────────┐                 │
-  │   CaptionService   │                 │
-  │ (faster-whisper)   │                 │
-  └──────────┬─────────┘                 │
-             │                           │
-             └─────────────┬─────────────┘
-                           ▼
-              ┌────────────────────────┐
-              │    AssemblyService     │
-              │(FFmpeg + NVENC/libx264)│
-              └────────────┬───────────┘
-                           ▼
-              ┌────────────────────────┐
-              │   Final 9:16 Video     │
-              │     (final/*.mp4)      │
-              └────────────────────────┘
+                        ┌─────────────────────────┐
+                        │    Input Source         │
+                        │(Script, File, YouTube) │
+                        └────────────┬────────────┘
+                                     │
+              ┌──────────────────────┼──────────────────────┐
+              ▼                      ▼                      ▼
+    ┌──────────────────┐   ┌──────────────────┐   ┌──────────────────┐
+    │   VoiceService   │   │  YouTubeService  │   │  FootageService  │
+    │(Kokoro TTS, CPU) │   │ (yt-dlp Streamer)│   │ (B-Roll Segment) │
+    └─────────┬────────┘   └─────────┬────────┘   └─────────┬────────┘
+              │                      │                      │
+              ▼                      ▼                      │
+    ┌──────────────────┐   ┌──────────────────┐             │
+    │  CaptionService  │   │   ClipService    │             │
+    │ (faster-whisper) │   │(GeminiVirality+CV│             │
+    └─────────┬────────┘   └─────────┬────────┘             │
+              │                      │                      │
+              └──────────────────────┼──────────────────────┘
+                                     ▼
+                        ┌─────────────────────────┐
+                        │     AssemblyService     │
+                        │ (FFmpeg GPU / CPU)      │
+                        └────────────┬────────────┘
+                                     ▼
+                        ┌─────────────────────────┐
+                        │    Final 9:16 Video     │
+                        │    (final / clipped)    │
+                        └─────────────────────────┘
 ```
 
 ---
@@ -64,7 +65,9 @@ ShortsPipeline/
 │   ├── main.py                     # App entry point, CORS & static mount
 │   ├── models/
 │   │   └── api_models.py           # API Pydantic schemas
-│   ├── routers/                    # Endpoints (jobs, library, settings, downloads, transcribe)
+│   ├── routers/                    # Endpoints (jobs, library, settings, downloads, transcribe, youtube)
+│   │   ├── transcribe.py           # Standalone file & YouTube transcription
+│   │   └── youtube.py              # YouTube video metadata preview endpoint
 │   ├── services/                   # Job queue & SQLite JobStore persistence
 │   └── ws/
 │       └── progress.py             # WebSocket real-time progress manager
@@ -81,6 +84,7 @@ ShortsPipeline/
 │   ├── models.py                   # Domain Data Models (Job, CaptionStyleConfig, Events)
 │   ├── pipeline.py                 # ShortsPipelineEngine orchestrator
 │   └── services/
+│       ├── youtube_service.py      # yt-dlp YouTube audio/video downloading service
 │       ├── voice_service.py        # Kokoro-82M TTS voiceover service
 │       ├── caption_service.py      # Whisper ASS captioning & full transcription service
 │       ├── footage_service.py      # B-Roll selection service
@@ -98,7 +102,9 @@ ShortsPipeline/
 ├── caption_video.py                # CLI video auto-captioning tool
 ├── clip_video.py                   # CLI video auto-clipping tool
 ├── jobs.db                         # SQLite job persistence database
-├── requirements.txt                # Python dependencies
+├── requirements.txt                # Python dependencies (includes yt-dlp)
+├── Dockerfile                      # Multi-stage Docker build config
+├── docker-compose.yml              # Self-hosting Docker Compose setup
 ├── kokoro-v1.0.onnx                # Kokoro ONNX model binary
 └── voices-v1.0.bin                 # Kokoro voice embeddings binary
 ```
@@ -119,7 +125,7 @@ This pipeline is engineered to run smoothly on constrained consumer hardware (e.
 
 ## 🐳 Docker Plug & Play (Self-Hosting)
 
-The fastest and easiest way to self-host `ShortsPipeline` is with Docker Compose. Everything (Node.js React UI, Python FastAPI, FFmpeg, Kokoro TTS models) is pre-packaged into a single container.
+The fastest and easiest way to self-host `ShortsPipeline` is with Docker Compose. Everything (Node.js React UI, Python FastAPI, FFmpeg, `yt-dlp`, Kokoro TTS models) is pre-packaged into a single container.
 
 ### 1. Start Container
 ```bash
@@ -151,7 +157,7 @@ docker compose up -d
 python -m venv .venv
 
 # Windows (PowerShell)
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 # Linux/macOS
 source .venv/bin/activate
 
@@ -219,39 +225,6 @@ python clip_video.py long_video.mp4 --reframe face --score-threshold 7
 * `face`: Crops 9:16 portrait slice centered dynamically on the speaker's face (using OpenCV).
 * `center`: Static 9:16 center crop.
 
-### 4. Video Segment Splitting (`SplitService`)
-Split a long background video into fixed-duration segments without re-encoding:
-
-```bash
-python -m shorts_engine.services.split_service long_video.mp4 -d 60 -o clips/segments
-```
-
----
-
-## 🧩 Running Individual Engine Services
-
-You can also run individual services independently:
-
-### Voice Generation (`VoiceService`)
-```bash
-python -m shorts_engine.services.voice_service scripts/script_01.txt _work/audio/script_01.wav --voice af_heart
-```
-
-### Caption Subtitle Generation (`CaptionService`)
-```bash
-python -m shorts_engine.services.caption_service _work/audio/script_01.wav _work/captions/script_01.ass --device cpu
-```
-
-### Video Assembly (`AssemblyService`)
-```bash
-python -m shorts_engine.services.assembly_service clips/segments/fullClip_000.mp4 _work/audio/script_01.wav _work/captions/script_01.ass final/script_01.mp4
-```
-
-### B-Roll Selection (`FootageService`)
-```bash
-python -m shorts_engine.services.footage_service _work/footage/broll.mp4
-```
-
 ---
 
 ## 🐍 Python API Integration Example
@@ -298,4 +271,5 @@ print(f"Rendered video saved to: {output}")
 
 * **Kokoro-82M**: Apache 2.0 (Commercial-safe TTS model)
 * **faster-whisper**: MIT License
+* **yt-dlp**: Unlicense
 * **FFmpeg**: LGPL / GPL

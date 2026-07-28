@@ -1,4 +1,4 @@
-# Python
+# Python & Environment
 __pycache__/
 *.py[cod]
 *$py.class
@@ -20,7 +20,7 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual Environment, Secrets & Agent Customizations
+# Virtual Environment, Environment Variables & Agent Customizations
 .venv/
 env/
 venv/
@@ -28,19 +28,26 @@ ENV/
 env.bak/
 venv.bak/
 .env
+.env.local
 .agents/
 
 # Web App Database & Uploads
 jobs.db
+jobs.db-journal
 uploads/
 uploads/*
+!uploads/.gitkeep
 
 # Node / React Frontend
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/.nx/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
-# Project Work & Output Directories (track empty directories via .gitkeep, ignore contents)
+# Project Work & Output Directories
 _work/*
 !_work/.gitkeep
 
@@ -60,15 +67,24 @@ clipped_videos/*
 *.onnx
 voices-v1.0.bin
 
-# Large Media & Source Video Files
+# Temporary & Downloaded Media Files
 clips/fullClip.mp4
 clips/segments/*.mp4
+yt_audio_*
+yt_video_*
 *.mp4
+*.m4a
+*.webm
+*.mp3
 *.wav
 *.ass
+*.srt
+*.vtt
 
 # IDE & System Files
 .vscode/
 .idea/
+*.swp
+*.swo
 .DS_Store
 Thumbs.db
