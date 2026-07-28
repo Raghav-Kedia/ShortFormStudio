@@ -22,7 +22,8 @@ services:
       - ./uploads:/app/uploads
       - ./scripts:/app/scripts
       
-      # Persistent SQLite database
+      # Environment file & SQLite database
+      - ./.env:/app/.env
       - ./jobs.db:/app/jobs.db
       
       # Cached HuggingFace Whisper model weights

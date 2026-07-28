@@ -51,22 +51,27 @@ class ClipService:
     ):
         self.caption_service = caption_service or CaptionService()
         self.assembly_service = assembly_service or AssemblyService()
-        
-        api_key = gemini_api_key or os.environ.get("GEMINI_API_KEY")
-        if api_key:
-            self.genai_client = genai.Client(api_key=api_key)
-        else:
-            self.genai_client = None
+        self.genai_client = None
+        self._cached_api_key = None
+
+        if gemini_api_key:
+            self.genai_client = genai.Client(api_key=gemini_api_key)
+            self._cached_api_key = gemini_api_key
 
     def _get_genai_client(self) -> genai.Client:
-        if self.genai_client:
+        current_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        
+        # If initialized with a custom explicit key or cached matching key, use it
+        if self.genai_client and self._cached_api_key == current_key and current_key:
             return self.genai_client
-        api_key = os.environ.get("GEMINI_API_KEY")
-        if not api_key:
+
+        if not current_key:
             raise ValueError(
-                "GEMINI_API_KEY is not set. Please set it in your environment or .env file."
+                "GEMINI_API_KEY is not set. Please set it in your Settings dashboard or .env file."
             )
-        self.genai_client = genai.Client(api_key=api_key)
+
+        self.genai_client = genai.Client(api_key=current_key)
+        self._cached_api_key = current_key
         return self.genai_client
 
     def _transcribe_full(self, video_path: Path, work_dir: Path) -> List[Dict[str, Any]]:
