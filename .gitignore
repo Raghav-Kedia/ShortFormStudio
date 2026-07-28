@@ -20,7 +20,7 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual Environment & Secrets
+# Virtual Environment, Secrets & Agent Customizations
 .venv/
 env/
 venv/
@@ -29,6 +29,7 @@ env.bak/
 venv.bak/
 .env
 .env.*
+.agents/
 
 # Web App Database & Uploads
 jobs.db
