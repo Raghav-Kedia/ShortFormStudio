@@ -30,6 +30,16 @@ venv.bak/
 .env
 .env.*
 
+# Web App Database & Uploads
+jobs.db
+uploads/
+uploads/*
+
+# Node / React Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
 # Project Work & Output Directories (track empty directories via .gitkeep, ignore contents)
 _work/*
 !_work/.gitkeep
@@ -45,7 +55,6 @@ captioned_videos/*
 
 clipped_videos/*
 !clipped_videos/.gitkeep
-
 
 # Large Model Binaries (downloaded via setup steps)
 *.onnx
@@ -63,4 +72,3 @@ clips/segments/*.mp4
 .idea/
 .DS_Store
 Thumbs.db
-

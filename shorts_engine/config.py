@@ -19,6 +19,8 @@ class PipelineSettings(BaseModel):
     default_out_dir: Path = ROOT_DIR / "final"
     default_clipped_dir: Path = ROOT_DIR / "clipped_videos"
     default_segments_dir: Path = ROOT_DIR / "clips" / "segments"
+    db_path: Path = ROOT_DIR / "jobs.db"
+    uploads_dir: Path = ROOT_DIR / "uploads"
     
     # Kokoro TTS model default binary locations
     kokoro_model_path: Path = ROOT_DIR / "kokoro-v1.0.onnx"
