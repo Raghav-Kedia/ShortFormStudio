@@ -184,6 +184,86 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         out_ass.write_text(header + "\n".join(dialogue_lines), encoding="utf-8")
         return out_ass
 
+    def transcribe_full_text(
+        self,
+        audio_or_video_path: Path | str,
+        language: Optional[str] = None,
+        task: str = "transcribe",
+    ) -> dict:
+        """Transcribe full media file and return structured text, SRT, VTT, and word timestamps."""
+        path = Path(audio_or_video_path)
+        if not path.exists():
+            raise FileNotFoundError(f"Media file not found: {path}")
+
+        model = self._get_model()
+        transcribe_kwargs = {
+            "word_timestamps": True,
+            "beam_size": 1,
+            "vad_filter": True,
+            "task": task,
+        }
+        if language and language != "auto":
+            transcribe_kwargs["language"] = language
+
+        segments_iter, info = model.transcribe(str(path), **transcribe_kwargs)
+
+        def fmt_timestamp_srt(t: float) -> str:
+            h, rem = divmod(t, 3600)
+            m, s = divmod(rem, 60)
+            ms = int(round((s - int(s)) * 1000))
+            if ms >= 1000:
+                s += 1
+                ms = 0
+            return f"{int(h):02d}:{int(m):02d}:{int(s):02d},{ms:03d}"
+
+        def fmt_timestamp_vtt(t: float) -> str:
+            h, rem = divmod(t, 3600)
+            m, s = divmod(rem, 60)
+            ms = int(round((s - int(s)) * 1000))
+            if ms >= 1000:
+                s += 1
+                ms = 0
+            return f"{int(h):02d}:{int(m):02d}:{int(s):02d}.{ms:03d}"
+
+        formatted_segments = []
+        full_text_list = []
+        srt_lines = []
+        vtt_lines = ["WEBVTT", ""]
+
+        for idx, seg in enumerate(segments_iter, start=1):
+            seg_text = seg.text.strip()
+            full_text_list.append(seg_text)
+
+            srt_lines.append(f"{idx}\n{fmt_timestamp_srt(seg.start)} --> {fmt_timestamp_srt(seg.end)}\n{seg_text}\n")
+            vtt_lines.append(f"{fmt_timestamp_vtt(seg.start)} --> {fmt_timestamp_vtt(seg.end)}\n{seg_text}\n")
+
+            words_data = []
+            if hasattr(seg, "words") and seg.words:
+                for w in seg.words:
+                    words_data.append({
+                        "word": w.word.strip(),
+                        "start": round(float(w.start), 2),
+                        "end": round(float(w.end), 2),
+                    })
+
+            formatted_segments.append({
+                "id": idx,
+                "start": round(float(seg.start), 2),
+                "end": round(float(seg.end), 2),
+                "text": seg_text,
+                "words": words_data,
+            })
+
+        return {
+            "detected_language": info.language if hasattr(info, "language") else (language or "en"),
+            "language_probability": round(float(info.language_probability), 4) if hasattr(info, "language_probability") else 1.0,
+            "duration": round(float(info.duration), 2) if hasattr(info, "duration") else 0.0,
+            "text": "\n".join(full_text_list),
+            "srt": "\n".join(srt_lines),
+            "vtt": "\n".join(vtt_lines),
+            "segments": formatted_segments,
+        }
+
 
 if __name__ == "__main__":
     import argparse

@@ -1,12 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { Film, Upload, Trash2, Video, CheckCircle2 } from 'lucide-react';
-import { fetchSegments, uploadSegments, deleteSegment, BrollSegmentResponse } from '../api';
+import { Film, Upload, Trash2, Video, CheckCircle2, Scissors, Sparkles, Sliders } from 'lucide-react';
+import { fetchSegments, uploadSegments, uploadFile, splitVideoToSegments, deleteSegment, BrollSegmentResponse } from '../api';
 import { Header } from '../components/Header';
 
 export const BrollLibrary: React.FC = () => {
   const [segments, setSegments] = useState<BrollSegmentResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeWorkflow, setActiveWorkflow] = useState<'upload' | 'split'>('upload');
+
+  // Bulk Upload state
   const [uploadingCount, setUploadingCount] = useState(0);
+
+  // Split Video state
+  const [selectedLongFile, setSelectedLongFile] = useState<File | null>(null);
+  const [uploadedLongFilename, setUploadedLongFilename] = useState('');
+  const [uploadingLong, setUploadingLong] = useState(false);
+  const [segmentDuration, setSegmentDuration] = useState(60);
+  const [splitting, setSplitting] = useState(false);
 
   const loadSegments = async () => {
     try {
@@ -23,7 +33,7 @@ export const BrollLibrary: React.FC = () => {
     loadSegments();
   }, []);
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBulkUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
     const files = Array.from(e.target.files);
 
@@ -35,6 +45,44 @@ export const BrollLibrary: React.FC = () => {
       alert('Failed to upload B-roll segments');
     } finally {
       setUploadingCount(0);
+    }
+  };
+
+  const handleLongFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const file = e.target.files[0];
+    setSelectedLongFile(file);
+
+    setUploadingLong(true);
+    try {
+      const res = await uploadFile(file);
+      setUploadedLongFilename(res.filename);
+    } catch (err) {
+      alert('Failed to upload long video');
+      setSelectedLongFile(null);
+    } finally {
+      setUploadingLong(false);
+    }
+  };
+
+  const handleSplitSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!uploadedLongFilename) {
+      alert('Please upload a long video file first.');
+      return;
+    }
+
+    setSplitting(true);
+    try {
+      await splitVideoToSegments(uploadedLongFilename, segmentDuration);
+      await loadSegments();
+      alert(`Video split successfully! Added new ${segmentDuration}s segments to your B-roll pool.`);
+      setSelectedLongFile(null);
+      setUploadedLongFilename('');
+    } catch (err) {
+      alert('Failed to split video into segments');
+    } finally {
+      setSplitting(false);
     }
   };
 
@@ -56,35 +104,157 @@ export const BrollLibrary: React.FC = () => {
         subtitle="Manage background video clips used for random B-roll selection in Script-to-Short generation"
       />
 
-      {/* Upload New Segment Section */}
-      <div className="glass-panel" style={{ padding: '24px', marginBottom: '32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Film size={24} color="var(--accent-emerald)" />
+      {/* Workflow Tabs */}
+      <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
+        <button
+          onClick={() => setActiveWorkflow('upload')}
+          style={{
+            flex: 1,
+            padding: '16px 20px',
+            borderRadius: '14px',
+            border: activeWorkflow === 'upload' ? '2px solid var(--accent-emerald)' : '1px solid var(--border-color)',
+            background: activeWorkflow === 'upload' ? 'rgba(16, 185, 129, 0.12)' : 'var(--bg-card)',
+            color: activeWorkflow === 'upload' ? '#FFF' : 'var(--text-muted)',
+            fontWeight: 600,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            transition: 'all 0.2s ease',
+          }}
+        >
+          <Upload size={20} color={activeWorkflow === 'upload' ? 'var(--accent-emerald)' : 'var(--text-dim)'} />
+          <div style={{ textAlign: 'left' }}>
+            <div style={{ fontSize: '0.95rem' }}>Option A: Bulk Upload Segments</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: 400 }}>Upload pre-cut MP4/MOV clip files directly</div>
           </div>
-          <div>
-            <h3 style={{ fontSize: '1.05rem', color: '#FFF' }}>Add B-Roll Footage Segments (Bulk Upload Enabled)</h3>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Select one or multiple MP4/MOV files to add to clips/segments/</p>
-          </div>
-        </div>
+        </button>
 
-        <label className="btn-primary" style={{ position: 'relative', cursor: 'pointer' }}>
-          <Upload size={18} />
-          <span>{uploadingCount > 0 ? `Uploading ${uploadingCount} segment(s)...` : 'Upload Segments (Bulk)'}</span>
-          <input
-            type="file"
-            accept="video/*"
-            multiple
-            onChange={handleUpload}
-            disabled={uploadingCount > 0}
-            style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
-          />
-        </label>
+        <button
+          onClick={() => setActiveWorkflow('split')}
+          style={{
+            flex: 1,
+            padding: '16px 20px',
+            borderRadius: '14px',
+            border: activeWorkflow === 'split' ? '2px solid var(--accent-purple)' : '1px solid var(--border-color)',
+            background: activeWorkflow === 'split' ? 'rgba(124, 58, 237, 0.12)' : 'var(--bg-card)',
+            color: activeWorkflow === 'split' ? '#FFF' : 'var(--text-muted)',
+            fontWeight: 600,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            transition: 'all 0.2s ease',
+          }}
+        >
+          <Scissors size={20} color={activeWorkflow === 'split' ? 'var(--accent-purple)' : 'var(--text-dim)'} />
+          <div style={{ textAlign: 'left' }}>
+            <div style={{ fontSize: '0.95rem' }}>Option B: Split Long Video to X-sec Segments</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: 400 }}>Upload gameplay/satisfying video & auto-slice to 60s segments</div>
+          </div>
+        </button>
       </div>
+
+      {/* Option A: Bulk Upload */}
+      {activeWorkflow === 'upload' && (
+        <div className="glass-panel" style={{ padding: '28px', marginBottom: '32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Film size={24} color="var(--accent-emerald)" />
+            </div>
+            <div>
+              <h3 style={{ fontSize: '1.05rem', color: '#FFF' }}>Upload Pre-cut B-Roll Segment Clips</h3>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Select one or multiple MP4/MOV files to add directly to clips/segments/</p>
+            </div>
+          </div>
+
+          <label className="btn-primary" style={{ position: 'relative', cursor: 'pointer' }}>
+            <Upload size={18} />
+            <span>{uploadingCount > 0 ? `Uploading ${uploadingCount} segment(s)...` : 'Upload Segments (Bulk)'}</span>
+            <input
+              type="file"
+              accept="video/*"
+              multiple
+              onChange={handleBulkUpload}
+              disabled={uploadingCount > 0}
+              style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+            />
+          </label>
+        </div>
+      )}
+
+      {/* Option B: Split Long Video */}
+      {activeWorkflow === 'split' && (
+        <form onSubmit={handleSplitSubmit} className="glass-panel" style={{ padding: '28px', marginBottom: '32px', display: 'grid', gridTemplateColumns: '1fr 340px', gap: '24px' }}>
+          <div>
+            <div style={{ padding: '28px', textAlign: 'center', position: 'relative', border: '1px dashed var(--border-color)', borderRadius: '14px', background: 'rgba(15, 19, 29, 0.5)' }}>
+              <input
+                type="file"
+                accept="video/*"
+                onChange={handleLongFileChange}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  opacity: 0,
+                  cursor: 'pointer',
+                  width: '100%',
+                  height: '100%',
+                }}
+              />
+              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(124, 58, 237, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px auto' }}>
+                {uploadedLongFilename ? <CheckCircle2 size={24} color="var(--accent-emerald)" /> : <Upload size={24} color="var(--accent-purple)" />}
+              </div>
+
+              {selectedLongFile ? (
+                <div>
+                  <h4 style={{ fontSize: '1rem', color: '#FFF' }}>{selectedLongFile.name}</h4>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    {(selectedLongFile.size / (1024 * 1024)).toFixed(2)} MB — {uploadingLong ? 'Uploading...' : 'Ready to Split'}
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <h4 style={{ fontSize: '1rem', color: '#FFF', marginBottom: '2px' }}>Drop Long Background Video (Gameplay/Satisfying)</h4>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Supports MP4, MOV, MKV files</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div>
+              <label className="label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Sliders size={14} color="var(--accent-purple)" />
+                <span>Segment Length: {segmentDuration} seconds</span>
+              </label>
+              <input
+                type="range"
+                min="15"
+                max="180"
+                step="5"
+                value={segmentDuration}
+                onChange={(e) => setSegmentDuration(parseInt(e.target.value))}
+                style={{ width: '100%', marginBottom: '8px' }}
+              />
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Default: 60s (Zero re-encoding stream copy)</span>
+            </div>
+
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={splitting || uploadingLong || !uploadedLongFilename}
+              style={{ padding: '14px', justifyContent: 'center' }}
+            >
+              <Scissors size={18} />
+              <span>{splitting ? 'Slicing Video Segments...' : 'Split & Add to Library'}</span>
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Segment Grid */}
       <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#FFF', marginBottom: '16px' }}>
-        Available Clips ({segments.length})
+        Available B-Roll Pool Clips ({segments.length})
       </h2>
 
       {loading ? (
@@ -93,7 +263,7 @@ export const BrollLibrary: React.FC = () => {
         <div className="glass-panel" style={{ padding: '40px', textAlign: 'center' }}>
           <Video size={40} color="var(--text-dim)" style={{ marginBottom: '12px' }} />
           <h3 style={{ color: '#FFF', marginBottom: '8px' }}>No B-Roll Segments Found</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Upload video clips above or place MP4 files in clips/segments/</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Upload clips or split a long video above to populate clips/segments/</p>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>

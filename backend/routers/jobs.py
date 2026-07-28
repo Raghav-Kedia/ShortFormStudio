@@ -6,7 +6,7 @@ from typing import List, Optional
 import uuid
 import shutil
 
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form, WebSocket, WebSocketDisconnect, Query
+from fastapi import APIRouter, HTTPException, UploadFile, File, WebSocket, WebSocketDisconnect, Query
 from shorts_engine.config import settings
 from shorts_engine.models import RenderJobConfig, CaptionVideoJobConfig, ClipJobConfig
 from backend.models.api_models import (

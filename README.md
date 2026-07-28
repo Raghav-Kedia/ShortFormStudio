@@ -11,8 +11,9 @@ An automated, local-first **YouTube Shorts / TikTok / Reels video generation stu
 * 🌐 **Production Web Studio & Dashboard**: Built with FastAPI, WebSockets, SQLite, and a dark glassmorphic React + Vite frontend dashboard.
 * 🎙️ **Local TTS Voiceover Generation**: Uses `Kokoro-82M` (via `kokoro-onnx`) running on CPU for high-quality speech synthesis without consuming GPU memory.
 * 📝 **Automated Word-Level Captions**: Utilizes `faster-whisper` (`small` int8 model with `beam_size=1` and `vad_filter=True`) to generate animated, styled `.ass` subtitles with word-by-word active highlighting and vertical bounce animation.
+* 🗣️ **AI Media Transcription & Translation Studio**: Transcribe video or audio files across 99+ languages into raw text, SRT, VTT, and timestamped JSON, with auto-translation to English (`task="translate"`).
 * ⚡ **High Performance & Model Pre-Warming**: Built-in singleton model caching and pre-warming (`VoiceService`, `CaptionService`), delivering up to **61% faster TTS** and **10x faster caption generation**.
-* 🎬 **Bulk B-Roll Library Management**: Upload single or multiple background video clips (`.mp4`, `.mov`) directly from the UI into the local clip pool (`clips/segments/`).
+* 🎬 **Dual-Mode B-Roll Studio**: Bulk upload pre-cut background segments or slice long gameplay/satisfying videos into 60s segments on-demand (`SplitService`).
 * 📦 **One-Click Bulk ZIP Downloads**: Automatically package and download extracted viral short clips in a single `.zip` archive.
 * ⚙️ **GPU Hardware-Accelerated Assembly**: Assembles video, voiceover, and burned-in captions using NVIDIA NVENC (`h264_nvenc`), with automatic fallback to CPU (`libx264`).
 * 🧠 **Built-in AI Scriptwriting Skill**: Includes an AI agent skill (`.agents/skills/script_writing/SKILL.md`) structured around viral retention psychology, 3-second hooks, body beat pacing, and CTAs.
@@ -61,27 +62,42 @@ An automated, local-first **YouTube Shorts / TikTok / Reels video generation stu
 ShortsPipeline/
 ├── backend/                        # FastAPI REST API & WebSocket service
 │   ├── main.py                     # App entry point, CORS & static mount
-│   ├── models/api_models.py        # API Pydantic schemas
-│   ├── routers/                    # Endpoints (jobs, library, settings, downloads)
+│   ├── models/
+│   │   └── api_models.py           # API Pydantic schemas
+│   ├── routers/                    # Endpoints (jobs, library, settings, downloads, transcribe)
 │   ├── services/                   # Job queue & SQLite JobStore persistence
-│   └── ws/progress.py              # WebSocket real-time progress manager
+│   └── ws/
+│       └── progress.py             # WebSocket real-time progress manager
 ├── frontend/                       # React + Vite Web Studio UI
 │   ├── src/
-│   │   ├── pages/                  # Dashboard, CreateShort, AutoCaption, AutoClip, BrollLibrary, Settings
+│   │   ├── pages/                  # Dashboard, CreateShort, AutoCaption, AutoClip, Transcribe, BrollLibrary, Settings
 │   │   ├── components/             # JobCard, ProgressBar, VideoModal, Sidebar, Header
-│   │   ├── hooks/useJobSocket.ts   # Real-time WebSocket hook
+│   │   ├── hooks/
+│   │   │   └── useJobSocket.ts     # Real-time WebSocket hook
 │   │   └── api.ts                  # REST API client
 │   └── vite.config.ts
 ├── shorts_engine/                  # Core Python Engine Package
 │   ├── config.py                   # Central Settings & Pydantic PipelineSettings
 │   ├── models.py                   # Domain Data Models (Job, CaptionStyleConfig, Events)
 │   ├── pipeline.py                 # ShortsPipelineEngine orchestrator
-│   └── services/                   # VoiceService, CaptionService, FootageService, AssemblyService, ClipService
+│   └── services/
+│       ├── voice_service.py        # Kokoro-82M TTS voiceover service
+│       ├── caption_service.py      # Whisper ASS captioning & full transcription service
+│       ├── footage_service.py      # B-Roll selection service
+│       ├── assembly_service.py     # FFmpeg GPU/CPU video assembly service
+│       ├── clip_service.py         # Gemini LLM auto-clipping & reframing service
+│       └── split_service.py        # Video segment splitting service
 ├── clips/                          # Background B-roll clip library
 │   └── segments/                   # Library of cut background clips (.mp4)
 ├── scripts/                        # Input script text files (.txt)
 ├── final/                          # Destination folder for rendered output videos
+├── captioned_videos/               # Destination folder for auto-captioning outputs
+├── clipped_videos/                 # Destination folder for auto-clipping outputs
 ├── start.py                        # Single-command launcher script
+├── run_batch.py                    # CLI batch script-to-video processor
+├── caption_video.py                # CLI video auto-captioning tool
+├── clip_video.py                   # CLI video auto-clipping tool
+├── jobs.db                         # SQLite job persistence database
 ├── requirements.txt                # Python dependencies
 ├── kokoro-v1.0.onnx                # Kokoro ONNX model binary
 └── voices-v1.0.bin                 # Kokoro voice embeddings binary
@@ -180,6 +196,79 @@ python clip_video.py long_video.mp4 --reframe face --score-threshold 7
 * `fit`: Scales 16:9 video to fit width with solid black letterbox bars top and bottom.
 * `face`: Crops 9:16 portrait slice centered dynamically on the speaker's face (using OpenCV).
 * `center`: Static 9:16 center crop.
+
+### 4. Video Segment Splitting (`SplitService`)
+Split a long background video into fixed-duration segments without re-encoding:
+
+```bash
+python -m shorts_engine.services.split_service long_video.mp4 -d 60 -o clips/segments
+```
+
+---
+
+## 🧩 Running Individual Engine Services
+
+You can also run individual services independently:
+
+### Voice Generation (`VoiceService`)
+```bash
+python -m shorts_engine.services.voice_service scripts/script_01.txt _work/audio/script_01.wav --voice af_heart
+```
+
+### Caption Subtitle Generation (`CaptionService`)
+```bash
+python -m shorts_engine.services.caption_service _work/audio/script_01.wav _work/captions/script_01.ass --device cpu
+```
+
+### Video Assembly (`AssemblyService`)
+```bash
+python -m shorts_engine.services.assembly_service clips/segments/fullClip_000.mp4 _work/audio/script_01.wav _work/captions/script_01.ass final/script_01.mp4
+```
+
+### B-Roll Selection (`FootageService`)
+```bash
+python -m shorts_engine.services.footage_service _work/footage/broll.mp4
+```
+
+---
+
+## 🐍 Python API Integration Example
+
+You can consume `shorts_engine` programmatically in Python applications or background worker queues:
+
+```python
+from pathlib import Path
+from shorts_engine import (
+    ShortsPipelineEngine,
+    RenderJobConfig,
+    CaptionStyleConfig,
+    VideoResolution,
+)
+
+# Initialize engine & pre-warm AI models into RAM
+engine = ShortsPipelineEngine()
+engine.pre_warm()
+
+# Configure job
+config = RenderJobConfig(
+    job_id="script_01",
+    script_text="Did you know that honey never spoils? Archaeologists found 3000 year old honey in Egyptian tombs!",
+    output_path=Path("final/script_01.mp4"),
+    caption_style=CaptionStyleConfig(
+        font_name="Impact",
+        position="bottom",
+        highlight_color_ass="&H0000D7FF&",  # Yellow active word highlight
+    ),
+    resolution=VideoResolution(width=1080, height=1920),
+)
+
+# Execute job with real-time progress callbacks
+def on_progress(event):
+    print(f"[{event.progress}%] {event.stage.value}: {event.message}")
+
+output = engine.process_render_job(config, on_progress=on_progress)
+print(f"Rendered video saved to: {output}")
+```
 
 ---
 

@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from shorts_engine import ShortsPipelineEngine
 from shorts_engine.config import settings
-from backend.routers import jobs, clips_library, settings as settings_router, downloads
+from backend.routers import jobs, clips_library, settings as settings_router, downloads, transcribe
 from backend.ws.progress import ws_manager
 from backend.services.job_queue import job_queue_manager
 
@@ -55,6 +55,7 @@ app.include_router(jobs.ws_router)
 app.include_router(clips_library.router)
 app.include_router(settings_router.router)
 app.include_router(downloads.router)
+app.include_router(transcribe.router)
 
 # Serve built React frontend static assets if frontend/dist exists
 frontend_dist = settings.root_dir / "frontend" / "dist"

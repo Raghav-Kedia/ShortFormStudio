@@ -166,6 +166,49 @@ export async function fetchVoices(): Promise<string[]> {
   return res.json();
 }
 
+export interface TranscribeResponse {
+  detected_language: string;
+  language_probability: number;
+  duration: number;
+  text: string;
+  srt: string;
+  vtt: string;
+  segments: Array<{
+    id: number;
+    start: number;
+    end: number;
+    text: string;
+    words: Array<{ word: string; start: number; end: number }>;
+  }>;
+}
+
+export async function transcribeMedia(
+  filename: string,
+  language: string = 'auto',
+  task: 'transcribe' | 'translate' = 'transcribe'
+): Promise<TranscribeResponse> {
+  const res = await fetch(`${API_BASE}/transcribe`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename, language, task }),
+  });
+  if (!res.ok) throw new Error('Failed to transcribe media');
+  return res.json();
+}
+
+export async function splitVideoToSegments(
+  videoFilename: string,
+  segmentDuration: number = 60
+): Promise<BrollSegmentResponse[]> {
+  const res = await fetch(`${API_BASE}/library/split-and-add`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ video_filename: videoFilename, segment_duration: segmentDuration }),
+  });
+  if (!res.ok) throw new Error('Failed to split video');
+  return res.json();
+}
+
 export async function fetchSettings(): Promise<SettingsResponse> {
   const res = await fetch(`${API_BASE}/settings`);
   if (!res.ok) throw new Error('Failed to fetch settings');

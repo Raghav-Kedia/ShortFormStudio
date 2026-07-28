@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Sparkles, Subtitles, Scissors, Film, Settings, Video } from 'lucide-react';
+import { LayoutDashboard, Sparkles, Subtitles, Scissors, FileText, Film, Settings, Video } from 'lucide-react';
 
 interface SidebarProps {
   activeTab: string;
@@ -12,6 +12,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
     { id: 'create', label: 'Create Short', icon: Sparkles },
     { id: 'caption', label: 'Auto Caption', icon: Subtitles },
     { id: 'clip', label: 'Auto Clip', icon: Scissors },
+    { id: 'transcribe', label: 'Transcribe AI', icon: FileText },
     { id: 'library', label: 'B-Roll Library', icon: Film },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];

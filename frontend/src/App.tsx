@@ -4,6 +4,7 @@ import { Dashboard } from './pages/Dashboard';
 import { CreateShort } from './pages/CreateShort';
 import { AutoCaption } from './pages/AutoCaption';
 import { AutoClip } from './pages/AutoClip';
+import { Transcribe } from './pages/Transcribe';
 import { BrollLibrary } from './pages/BrollLibrary';
 import { Settings } from './pages/Settings';
 import { VideoModal } from './components/VideoModal';
@@ -48,6 +49,9 @@ export const App: React.FC = () => {
         )}
         {activeTab === 'clip' && (
           <AutoClip onJobSubmitted={handleJobSubmitted} />
+        )}
+        {activeTab === 'transcribe' && (
+          <Transcribe />
         )}
         {activeTab === 'library' && (
           <BrollLibrary />

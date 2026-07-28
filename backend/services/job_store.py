@@ -147,7 +147,38 @@ class JobStore:
                 for r in rows
             ]
 
+    def delete_job_files(self, job: JobResponse) -> None:
+        """Clean up output files and work directory associated with a job."""
+        import shutil
+
+        # Clean work directory
+        work_dir = settings.default_work_dir / job.job_id
+        if work_dir.exists() and work_dir.is_dir():
+            shutil.rmtree(work_dir, ignore_errors=True)
+
+        # Clean clipped videos folder if clip job
+        clipped_job_dir = settings.default_clipped_dir / job.job_id
+        if clipped_job_dir.exists() and clipped_job_dir.is_dir():
+            shutil.rmtree(clipped_job_dir, ignore_errors=True)
+
+        # Delete output files
+        for fname in job.output_files:
+            possible_files = [
+                settings.default_out_dir / fname,
+                settings.default_clipped_dir / fname,
+            ]
+            for pf in possible_files:
+                if pf.exists() and pf.is_file():
+                    try:
+                        pf.unlink()
+                    except Exception:
+                        pass
+
     def delete_job(self, job_id: str) -> bool:
+        job = self.get_job(job_id)
+        if job:
+            self.delete_job_files(job)
+
         with self._get_connection() as conn:
             cur = conn.execute("DELETE FROM jobs WHERE job_id = ?", (job_id,))
             conn.commit()

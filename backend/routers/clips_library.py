@@ -93,6 +93,46 @@ async def upload_segments(files: List[UploadFile] = File(...)):
     return uploaded
 
 
+from pydantic import BaseModel, Field
+from shorts_engine.services.split_service import SplitService
+
+
+class SplitVideoRequest(BaseModel):
+    video_filename: str = Field(..., description="Uploaded video filename in uploads directory")
+    segment_duration: int = Field(default=60, ge=10, le=300)
+
+
+@router.post("/split-and-add", response_model=List[BrollSegmentResponse])
+async def split_and_add_segments(req: SplitVideoRequest):
+    input_path = settings.uploads_dir / req.video_filename
+    if not input_path.exists():
+        raise HTTPException(status_code=404, detail=f"Uploaded file '{req.video_filename}' not found")
+
+    split_service = SplitService()
+    try:
+        created_paths = split_service.split_video(
+            input_video=input_path,
+            segment_duration=req.segment_duration,
+            output_dir=settings.default_segments_dir,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to split video: {e}") from e
+
+    results: List[BrollSegmentResponse] = []
+    for path in created_paths:
+        info = AssemblyService.get_video_info(path)
+        results.append(
+            BrollSegmentResponse(
+                filename=path.name,
+                path=str(path),
+                size_bytes=path.stat().st_size,
+                width=info.get("width"),
+                height=info.get("height"),
+            )
+        )
+    return results
+
+
 @router.delete("/segment/{filename}")
 async def delete_segment(filename: str):
     target = settings.default_segments_dir / filename
