@@ -504,3 +504,12 @@ Return your evaluations strictly matching the JSON schema provided.
         except Exception as e:
             _notify(JobStage.FAILED, 0.0, f"Clip extraction failed: {e}", error=str(e))
             raise e
+        finally:
+            if not getattr(config, "keep_work_dir", False) and work_dir.exists():
+                import shutil
+                shutil.rmtree(work_dir, ignore_errors=True)
+            if config.video_path and settings.uploads_dir in config.video_path.parents and config.video_path.exists():
+                try:
+                    config.video_path.unlink()
+                except Exception:
+                    pass

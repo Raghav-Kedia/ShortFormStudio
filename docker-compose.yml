@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  shortspipeline:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: shortspipeline
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # Persistent output directories
+      - ./final:/app/final
+      - ./captioned_videos:/app/captioned_videos
+      - ./clipped_videos:/app/clipped_videos
+      
+      # Clip library & uploads
+      - ./clips/segments:/app/clips/segments
+      - ./uploads:/app/uploads
+      - ./scripts:/app/scripts
+      
+      # Persistent SQLite database
+      - ./jobs.db:/app/jobs.db
+      
+      # Cached HuggingFace Whisper model weights
+      - hf-cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  hf-cache:
+    driver: local

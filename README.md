@@ -117,7 +117,29 @@ This pipeline is engineered to run smoothly on constrained consumer hardware (e.
 
 ---
 
-## 🚀 Quick Start (Web Studio)
+## 🐳 Docker Plug & Play (Self-Hosting)
+
+The fastest and easiest way to self-host `ShortsPipeline` is with Docker Compose. Everything (Node.js React UI, Python FastAPI, FFmpeg, Kokoro TTS models) is pre-packaged into a single container.
+
+### 1. Start Container
+```bash
+# Clone the repository
+git clone https://github.com/your-repo/ShortsPipeline.git
+cd ShortsPipeline
+
+# Set optional Gemini API key for auto-clipping
+cp .env.example .env
+
+# Launch container
+docker compose up -d
+```
+
+### 2. Access Web Studio
+- 🎬 **Web Studio Dashboard & API**: Open `http://localhost:8000` in your browser.
+
+---
+
+## 🚀 Native Local Development
 
 ### 1. Prerequisites
 * **Python 3.10+** installed

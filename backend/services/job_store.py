@@ -174,6 +174,18 @@ class JobStore:
                     except Exception:
                         pass
 
+        # Clean uploaded source files associated with job metadata
+        if job.metadata:
+            for key in ["video_filename", "filename", "input_file"]:
+                val = job.metadata.get(key)
+                if val and isinstance(val, str):
+                    up_file = settings.uploads_dir / val
+                    if up_file.exists() and up_file.is_file():
+                        try:
+                            up_file.unlink()
+                        except Exception:
+                            pass
+
     def delete_job(self, job_id: str) -> bool:
         job = self.get_job(job_id)
         if job:

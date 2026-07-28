@@ -33,3 +33,9 @@ async def transcribe_media(req: TranscribeRequest):
         return res
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Transcription failed: {e}") from e
+    finally:
+        if file_path.exists():
+            try:
+                file_path.unlink()
+            except Exception:
+                pass

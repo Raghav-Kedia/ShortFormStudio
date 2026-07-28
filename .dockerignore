@@ -1,0 +1,39 @@
+# Version Control & Customizations
+.git/
+.gitignore
+.agents/
+
+# Virtual Environments & Build Caches
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Node / React Frontend Build Artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/.nx/
+
+# Intermediate & Temporary Work Files
+_work/
+uploads/*
+!uploads/.gitkeep
+final/*
+!final/.gitkeep
+captioned_videos/*
+!captioned_videos/.gitkeep
+clipped_videos/*
+!clipped_videos/.gitkeep
+
+# Local DB & Model Downloads (downloaded in Dockerfile or mounted as volumes)
+jobs.db
+kokoro-v1.0.onnx
+voices-v1.0.bin
+
+# OS & IDE Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
