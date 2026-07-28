@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Scissors, Upload, CheckCircle2, Sliders, Youtube, Link as LinkIcon, AlertCircle, Clock, User } from 'lucide-react';
-import { uploadFile, createClipJob, fetchYouTubeInfo, YouTubeInfoResponse } from '../api';
+import { uploadFile, createClipJob, fetchYouTubeInfo, YouTubeInfoResponse, CaptionStyleConfig } from '../api';
 import { Header } from '../components/Header';
+import { CaptionStyleEditor } from '../components/CaptionStyleEditor';
 
 interface AutoClipProps {
   onJobSubmitted: () => void;
@@ -26,6 +27,15 @@ export const AutoClip: React.FC<AutoClipProps> = ({ onJobSubmitted }) => {
   const [maxDuration, setMaxDuration] = useState(60);
   const [scoreThreshold, setScoreThreshold] = useState(6);
   const [reframeStrategy, setReframeStrategy] = useState<'fit_blur' | 'fit' | 'face' | 'center'>('fit_blur');
+
+  const [captionStyle, setCaptionStyle] = useState<CaptionStyleConfig>({
+    font_name: 'Impact',
+    position: 'custom',
+    vertical_pct: 78,
+    highlight_color_ass: '&H0000D7FF&',
+    max_words_per_line: 4,
+  });
+
   const [submitting, setSubmitting] = useState(false);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -91,6 +101,7 @@ export const AutoClip: React.FC<AutoClipProps> = ({ onJobSubmitted }) => {
             max_duration: maxDuration,
             score_threshold: scoreThreshold,
             reframe_strategy: reframeStrategy,
+            caption_style: captionStyle,
           }
         : {
             youtube_url: youtubeUrl.trim(),
@@ -98,6 +109,7 @@ export const AutoClip: React.FC<AutoClipProps> = ({ onJobSubmitted }) => {
             max_duration: maxDuration,
             score_threshold: scoreThreshold,
             reframe_strategy: reframeStrategy,
+            caption_style: captionStyle,
           };
 
       await createClipJob(jobData);
@@ -328,6 +340,9 @@ export const AutoClip: React.FC<AutoClipProps> = ({ onJobSubmitted }) => {
               ))}
             </div>
           </div>
+
+          {/* Subtitle Style & Position Studio */}
+          <CaptionStyleEditor value={captionStyle} onChange={setCaptionStyle} />
         </div>
 
         {/* Controls Sidebar */}

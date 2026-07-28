@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Subtitles, Upload, Film, CheckCircle2 } from 'lucide-react';
-import { uploadFile, createCaptionJob } from '../api';
+import { Subtitles, Upload, CheckCircle2 } from 'lucide-react';
+import { uploadFile, createCaptionJob, CaptionStyleConfig } from '../api';
 import { Header } from '../components/Header';
+import { CaptionStyleEditor } from '../components/CaptionStyleEditor';
 
 interface AutoCaptionProps {
   onJobSubmitted: () => void;
@@ -11,8 +12,15 @@ export const AutoCaption: React.FC<AutoCaptionProps> = ({ onJobSubmitted }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadedFilename, setUploadedFilename] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [position, setPosition] = useState<'bottom' | 'middle' | 'center' | 'top'>('bottom');
-  const [highlightColor, setHighlightColor] = useState('&H0000D7FF&');
+  
+  const [captionStyle, setCaptionStyle] = useState<CaptionStyleConfig>({
+    font_name: 'Impact',
+    position: 'custom',
+    vertical_pct: 78,
+    highlight_color_ass: '&H0000D7FF&',
+    max_words_per_line: 4,
+  });
+
   const [submitting, setSubmitting] = useState(false);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -43,12 +51,7 @@ export const AutoCaption: React.FC<AutoCaptionProps> = ({ onJobSubmitted }) => {
     try {
       await createCaptionJob({
         video_filename: uploadedFilename,
-        caption_style: {
-          position,
-          highlight_color_ass: highlightColor,
-          font_name: 'Impact',
-          max_words_per_line: 4,
-        },
+        caption_style: captionStyle,
       });
       onJobSubmitted();
     } catch (err) {
@@ -65,7 +68,7 @@ export const AutoCaption: React.FC<AutoCaptionProps> = ({ onJobSubmitted }) => {
         subtitle="Upload any video (9:16 vertical or landscape) to transcribe & burn animated word-level subtitles"
       />
 
-      <form onSubmit={handleSubmit} style={{ maxWidth: '700px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <form onSubmit={handleSubmit} style={{ maxWidth: '800px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
         {/* Drag and Drop File Upload Area */}
         <div className="glass-panel" style={{ padding: '36px', textAlign: 'center', position: 'relative' }}>
           <input
@@ -109,39 +112,8 @@ export const AutoCaption: React.FC<AutoCaptionProps> = ({ onJobSubmitted }) => {
           )}
         </div>
 
-        {/* Caption Customization Options */}
-        <div className="glass-panel" style={{ padding: '24px' }}>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#FFF', marginBottom: '16px' }}>Caption Style Configuration</h3>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <div>
-              <label className="label">Subtitles Position</label>
-              <select
-                className="select-field"
-                value={position}
-                onChange={(e) => setPosition(e.target.value as any)}
-              >
-                <option value="bottom">Bottom (Standard)</option>
-                <option value="middle">Middle / Speaker Level</option>
-                <option value="top">Top</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="label">Active Word Highlight Color</label>
-              <select
-                className="select-field"
-                value={highlightColor}
-                onChange={(e) => setHighlightColor(e.target.value)}
-              >
-                <option value="&H0000D7FF&">Yellow (&H0000D7FF&)</option>
-                <option value="&H00FF9000&">Cyan (&H00FF9000&)</option>
-                <option value="&H0000FF00&">Green (&H0000FF00&)</option>
-                <option value="&H000000FF&">Red (&H000000FF&)</option>
-              </select>
-            </div>
-          </div>
-        </div>
+        {/* Caption Style & Preview Studio */}
+        <CaptionStyleEditor value={captionStyle} onChange={setCaptionStyle} />
 
         {/* Action button */}
         <button

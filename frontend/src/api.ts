@@ -2,7 +2,8 @@ export interface CaptionStyleConfig {
   font_name: string;
   font_size?: number | null;
   highlight_color_ass: string;
-  position: 'bottom' | 'middle' | 'center' | 'top';
+  position?: 'bottom' | 'middle' | 'center' | 'top' | 'custom' | string;
+  vertical_pct?: number;
   max_words_per_line: number;
   vertical_scale?: number;
   anim_ms?: number;
@@ -76,7 +77,11 @@ export async function createRenderJob(data: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Failed to submit render job');
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Failed to submit render job' }));
+    const detailMsg = typeof err.detail === 'string' ? err.detail : (Array.isArray(err.detail) ? err.detail.map((d: any) => d.msg || JSON.stringify(d)).join(', ') : 'Failed to submit render job');
+    throw new Error(detailMsg);
+  }
   return res.json();
 }
 
@@ -101,7 +106,11 @@ export async function createCaptionJob(data: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Failed to submit caption job');
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Failed to submit caption job' }));
+    const detailMsg = typeof err.detail === 'string' ? err.detail : (Array.isArray(err.detail) ? err.detail.map((d: any) => d.msg || JSON.stringify(d)).join(', ') : 'Failed to submit caption job');
+    throw new Error(detailMsg);
+  }
   return res.json();
 }
 
@@ -139,9 +148,14 @@ export async function createClipJob(data: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Failed to submit clip job');
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Failed to submit clip job' }));
+    const detailMsg = typeof err.detail === 'string' ? err.detail : (Array.isArray(err.detail) ? err.detail.map((d: any) => d.msg || JSON.stringify(d)).join(', ') : 'Failed to submit clip job');
+    throw new Error(detailMsg);
+  }
   return res.json();
 }
+
 
 export async function fetchSegments(): Promise<BrollSegmentResponse[]> {
   const res = await fetch(`${API_BASE}/library/segments`);

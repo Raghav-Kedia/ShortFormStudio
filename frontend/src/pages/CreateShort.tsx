@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Mic, Palette, Film, Play } from 'lucide-react';
-import { createRenderJob, fetchVoices, fetchSegments, BrollSegmentResponse } from '../api';
+import { Sparkles, Mic, Film } from 'lucide-react';
+import { createRenderJob, fetchVoices, fetchSegments, BrollSegmentResponse, CaptionStyleConfig } from '../api';
 import { Header } from '../components/Header';
+import { CaptionStyleEditor } from '../components/CaptionStyleEditor';
 
 interface CreateShortProps {
   onJobSubmitted: () => void;
@@ -14,8 +15,15 @@ export const CreateShort: React.FC<CreateShortProps> = ({ onJobSubmitted }) => {
   const [voices, setVoices] = useState<string[]>([]);
   const [segments, setSegments] = useState<BrollSegmentResponse[]>([]);
   const [selectedSegment, setSelectedSegment] = useState('');
-  const [position, setPosition] = useState<'bottom' | 'middle' | 'center' | 'top'>('bottom');
-  const [highlightColor, setHighlightColor] = useState('&H0000D7FF&');
+  
+  const [captionStyle, setCaptionStyle] = useState<CaptionStyleConfig>({
+    font_name: 'Impact',
+    position: 'custom',
+    vertical_pct: 78,
+    highlight_color_ass: '&H0000D7FF&',
+    max_words_per_line: 4,
+  });
+
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -37,16 +45,11 @@ export const CreateShort: React.FC<CreateShortProps> = ({ onJobSubmitted }) => {
         voice_id: voiceId,
         voice_speed: voiceSpeed,
         segment_file: selectedSegment || undefined,
-        caption_style: {
-          position,
-          highlight_color_ass: highlightColor,
-          font_name: 'Impact',
-          max_words_per_line: 4,
-        },
+        caption_style: captionStyle,
       });
       onJobSubmitted();
-    } catch (err) {
-      alert('Failed to submit short generation job.');
+    } catch (err: any) {
+      alert(err.message || 'Failed to submit short generation job.');
     } finally {
       setSubmitting(false);
     }
@@ -68,7 +71,7 @@ export const CreateShort: React.FC<CreateShortProps> = ({ onJobSubmitted }) => {
             </label>
             <textarea
               className="textarea-field"
-              rows={8}
+              rows={6}
               placeholder="Paste your viral script here... E.g., 'Did you know that honey never spoils? Archaeologists found 3000 year old honey in Egyptian tombs!'"
               value={scriptText}
               onChange={(e) => setScriptText(e.target.value)}
@@ -80,73 +83,36 @@ export const CreateShort: React.FC<CreateShortProps> = ({ onJobSubmitted }) => {
             </div>
           </div>
 
-          {/* Style & Caption Settings */}
-          <div className="glass-panel" style={{ padding: '24px' }}>
-            <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#FFF', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Palette size={18} color="var(--accent-cyan)" />
-              <span>Animated Caption Style</span>
-            </h3>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-              <div>
-                <label className="label">Caption Position</label>
-                <select
-                  className="select-field"
-                  value={position}
-                  onChange={(e) => setPosition(e.target.value as any)}
-                >
-                  <option value="bottom">Bottom (Default)</option>
-                  <option value="middle">Middle / Center</option>
-                  <option value="top">Top</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="label">Highlight Active Word Color</label>
-                <select
-                  className="select-field"
-                  value={highlightColor}
-                  onChange={(e) => setHighlightColor(e.target.value)}
-                >
-                  <option value="&H0000D7FF&">Electric Yellow (&H0000D7FF&)</option>
-                  <option value="&H00FF9000&">Cyan Glow (&H00FF9000&)</option>
-                  <option value="&H0000FF00&">Neon Green (&H0000FF00&)</option>
-                  <option value="&H000000FF&">Hot Red (&H000000FF&)</option>
-                </select>
-              </div>
-            </div>
-          </div>
+          {/* Style & Caption Studio */}
+          <CaptionStyleEditor value={captionStyle} onChange={setCaptionStyle} />
         </div>
 
-        {/* Sidebar Controls */}
+        {/* Controls Sidebar */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Voice Settings Card */}
           <div className="glass-panel" style={{ padding: '24px' }}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#FFF', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Mic size={18} color="var(--accent-purple)" />
-              <span>Kokoro Voice Synthesis</span>
+              <span>Voiceover Settings</span>
             </h3>
 
             <div style={{ marginBottom: '16px' }}>
-              <label className="label">Voice Model</label>
+              <label className="label">Kokoro Voice Model</label>
               <select
                 className="select-field"
                 value={voiceId}
                 onChange={(e) => setVoiceId(e.target.value)}
               >
                 {voices.map((v) => (
-                  <option key={v} value={v}>
-                    {v} {v.startsWith('af_') ? '(Female US)' : v.startsWith('am_') ? '(Male US)' : '(UK)'}
-                  </option>
+                  <option key={v} value={v}>{v}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="label">Speech Speed: {voiceSpeed}x</label>
+              <label className="label">Voice Speed: {voiceSpeed}x</label>
               <input
                 type="range"
-                min="0.8"
+                min="0.75"
                 max="1.5"
                 step="0.05"
                 value={voiceSpeed}
@@ -156,31 +122,29 @@ export const CreateShort: React.FC<CreateShortProps> = ({ onJobSubmitted }) => {
             </div>
           </div>
 
-          {/* Footage Segment Selector Card */}
           <div className="glass-panel" style={{ padding: '24px' }}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#FFF', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Film size={18} color="var(--accent-pink)" />
-              <span>Background B-Roll</span>
+              <span>B-Roll Background Selection</span>
             </h3>
 
             <div>
-              <label className="label">Select Segment Clip</label>
+              <label className="label">Specific Clip Segment</label>
               <select
                 className="select-field"
                 value={selectedSegment}
                 onChange={(e) => setSelectedSegment(e.target.value)}
               >
-                <option value="">Random Segment Pick (Recommended)</option>
-                {segments.map((seg) => (
-                  <option key={seg.filename} value={seg.filename}>
-                    {seg.filename} ({(seg.size_bytes / (1024 * 1024)).toFixed(1)} MB)
+                <option value="">Auto-Select Random Clip Segment</option>
+                {segments.map((s) => (
+                  <option key={s.filename} value={s.filename}>
+                    {s.filename} ({s.duration_seconds ? `${s.duration_seconds.toFixed(0)}s` : '60s'})
                   </option>
                 ))}
               </select>
             </div>
           </div>
 
-          {/* Submit Action */}
           <button
             type="submit"
             className="btn-primary"
@@ -188,7 +152,7 @@ export const CreateShort: React.FC<CreateShortProps> = ({ onJobSubmitted }) => {
             style={{ width: '100%', padding: '16px', fontSize: '1rem', justifyContent: 'center' }}
           >
             <Sparkles size={20} />
-            <span>{submitting ? 'Submitting Job...' : 'Generate Short Video'}</span>
+            <span>{submitting ? 'Submitting Short Job...' : 'Generate Short Video'}</span>
           </button>
         </div>
       </form>

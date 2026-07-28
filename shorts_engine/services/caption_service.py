@@ -123,23 +123,25 @@ class CaptionService:
                 chunks.append(current_chunk)
                 current_chunk = []
 
-        pos_lower = style.position.lower()
+        pos_lower = str(style.position).lower()
         margin_v = style.margin_v
+
+        # Determine vertical percentage (0% = top, 100% = bottom)
+        vert_pct = getattr(style, "vertical_pct", 78.0)
         if pos_lower in ("top", "8"):
-            alignment = 8
-            if margin_v is None:
-                margin_v = int(play_res_y * 0.15)
+            vert_pct = 15.0
         elif pos_lower in ("middle", "center", "5"):
-            alignment = 5
-            if margin_v is None:
-                margin_v = 0
-        else:  # bottom, 2
-            alignment = 2
-            if margin_v is None:
-                if play_res_y == 1920:
-                    margin_v = 840
-                else:
-                    margin_v = int(play_res_y * 0.25)
+            vert_pct = 50.0
+
+        if margin_v is None:
+            if vert_pct <= 35.0:
+                alignment = 8  # Top-center alignment (margin measured from top)
+                margin_v = max(0, int((vert_pct / 100.0) * play_res_y))
+            else:
+                alignment = 2  # Bottom-center alignment (margin measured from bottom)
+                margin_v = max(0, int((1.0 - (vert_pct / 100.0)) * play_res_y))
+        else:
+            alignment = 8 if vert_pct <= 35.0 else 2
 
         header = f"""[Script Info]
 ScriptType: v4.00+

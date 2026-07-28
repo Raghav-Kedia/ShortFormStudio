@@ -29,7 +29,8 @@ class CaptionStyleConfig(BaseModel):
         default="&H0000D7FF&",
         description="Active word color in ASS BGR format (&H00BBGGRR&). Yellow default."
     )
-    position: Literal["bottom", "middle", "center", "top"] = "bottom"
+    position: str = "bottom"
+    vertical_pct: float = Field(default=78.0, ge=0.0, le=100.0, description="Vertical position from top (0% to 100%)")
     max_words_per_line: int = Field(default=4, ge=1, le=10)
     vertical_scale: int = Field(default=110, description="Vertical bounce stretch %")
     anim_ms: int = Field(default=60, description="Bounce animation duration in ms")
