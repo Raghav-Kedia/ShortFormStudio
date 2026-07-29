@@ -1,8 +1,8 @@
-# 🎬 ShortsPipeline
+# 🎬 Short-Form Studio
 
 An automated, local-first **YouTube Shorts / TikTok / Reels video generation studio** written in Python and React.
 
-`ShortsPipeline` turns plain text scripts or long-form videos (local files or **direct YouTube links**) into complete, professionally captioned, vertical (9:16) videos and full transcriptions using state-of-the-art open-source AI models (`Kokoro-82M`, `faster-whisper`, `Gemini AI`, `yt-dlp`) and FFmpeg hardware acceleration. It features a modern FastAPI backend with real-time WebSockets, SQLite job persistence, a dark glassmorphic React/Vite web studio dashboard, and CLI batch utilities.
+`ShortFormStudio` turns plain text scripts or long-form videos (local files or **direct YouTube links**) into complete, professionally captioned, vertical (9:16) videos and full transcriptions using state-of-the-art open-source AI models (`Kokoro-82M`, `faster-whisper`, `Gemini AI`, `yt-dlp`) and FFmpeg hardware acceleration. It features a modern FastAPI backend with real-time WebSockets, SQLite job persistence, a dark glassmorphic React/Vite web studio dashboard, and CLI batch utilities.
 
 ---
 
@@ -60,7 +60,7 @@ An automated, local-first **YouTube Shorts / TikTok / Reels video generation stu
 ## 📁 Repository Structure
 
 ```
-ShortsPipeline/
+ShortFormStudio/
 ├── backend/                        # FastAPI REST API & WebSocket service
 │   ├── main.py                     # App entry point, CORS & static mount
 │   ├── models/
@@ -125,13 +125,13 @@ This pipeline is engineered to run smoothly on constrained consumer hardware (e.
 
 ## 🐳 Docker Plug & Play (Self-Hosting)
 
-The fastest and easiest way to self-host `ShortsPipeline` is with Docker Compose. Everything (Node.js React UI, Python FastAPI, FFmpeg, `yt-dlp`, Kokoro TTS models) is pre-packaged into a single container.
+The fastest and easiest way to self-host `ShortFormStudio` is with Docker Compose. Everything (Node.js React UI, Python FastAPI, FFmpeg, `yt-dlp`, Kokoro TTS models) is pre-packaged into a single container.
 
 ### 1. Start Container
 ```bash
 # Clone the repository
-git clone https://github.com/your-repo/ShortsPipeline.git
-cd ShortsPipeline
+git clone https://github.com/your-repo/ShortFormStudio.git
+cd ShortFormStudio
 
 # Set optional Gemini API key for auto-clipping
 cp .env.example .env
