@@ -130,7 +130,7 @@ The fastest and easiest way to self-host `ShortFormStudio` is with Docker Compos
 ### 1. Start Container
 ```bash
 # Clone the repository
-git clone https://github.com/your-repo/ShortFormStudio.git
+git clone https://github.com/Raghav-Kedia/ShortFormStudio.git
 cd ShortFormStudio
 
 # Set optional Gemini API key for auto-clipping
